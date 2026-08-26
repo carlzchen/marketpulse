@@ -5,15 +5,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Protocol, runtime_checkable
+
+# 任务回调：支持同步函数与协程函数
+JobCallback = Callable[[], Awaitable[None] | None]
 
 
 @runtime_checkable
 class TaskManager(Protocol):
     """任务调度契约：cron 表达式粒度。"""
 
-    def schedule(self, task_id: str, cron_expr: str, callback: Callable[[], None]) -> None:
+    def schedule(self, task_id: str, cron_expr: str, callback: JobCallback) -> None:
         """注册定时任务（重复注册以 replace 语义覆盖）。"""
 
     def unschedule(self, task_id: str) -> None:

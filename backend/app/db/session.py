@@ -54,6 +54,14 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(get_engine(), expire_on_commit=False, class_=AsyncSession)
 
 
+def get_sync_database_url() -> str:
+    """同步驱动连接串（APScheduler JobStore / Alembic 使用）。"""
+    url = get_settings().database_url
+    if url.startswith("sqlite+aiosqlite"):
+        return url.replace("sqlite+aiosqlite", "sqlite", 1)
+    return url
+
+
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
     """FastAPI 依赖：每个请求一个会话。"""
     async with get_session_factory()() as session:
