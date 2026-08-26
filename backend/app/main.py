@@ -1,11 +1,13 @@
 """应用入口：FastAPI 实例、生命周期与 WS 端点（组合根）。"""
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from starlette.responses import Response
 
+from app.api.v1.router import api_v1
 from app.bootstrap import bootstrap_defaults
 from app.container import build_app_context
 from app.db.session import init_db
@@ -50,6 +52,19 @@ app = FastAPI(
 
 # WebSocket 连接端点（行情/提醒推送走此通道）
 app.add_api_websocket_route("/ws/{user_id}", websocket_endpoint)
+
+# 版本化 REST API（破坏性变更时新建 /api/v2 共存）
+app.include_router(api_v1)
+
+
+@app.middleware("http")
+async def _reset_db_session(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """共享后台会话：每次请求后回滚，清空失败事务，避免跨请求污染。"""
+    response = await call_next(request)
+    await build_app_context().session.rollback()
+    return response
 
 
 @app.get("/")

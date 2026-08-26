@@ -83,6 +83,10 @@ class AlertService:
     async def get_user_alerts(self, user_id: int) -> list[Alert]:
         return await self._alert_repo.list_by_user(user_id)
 
+    async def get_history(self, alert_id: int, limit: int = 30) -> list[AlertResult]:
+        """某任务最近执行记录。"""
+        return await self._result_repo.list_by_alert(alert_id, limit)
+
     async def toggle_alert(self, alert_id: int, enabled: bool) -> Alert:
         alert = await self._alert_repo.get(alert_id)
         if alert is None:
@@ -94,6 +98,10 @@ class AlertService:
 
     async def delete_alert(self, alert_id: int) -> None:
         self._scheduler.unschedule(_job_id(alert_id))
+        # 先删除执行历史（FK 约束），再删除任务本身
+        results = await self._result_repo.list_by_alert(alert_id, limit=1000)
+        for result in results:
+            await self._result_repo.delete(result.id)
         await self._alert_repo.delete(alert_id)
 
     # ── 执行 ─────────────────────────────────────────────

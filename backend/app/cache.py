@@ -66,5 +66,11 @@ class MarketCache:
         with self._lock:
             return len(self._quotes)
 
+    def clear(self) -> None:
+        """清空缓存（测试隔离 / 管理操作）。"""
+        with self._lock:
+            self._quotes.clear()
+            self._last_update = None
+
 
 market_cache = MarketCache()
