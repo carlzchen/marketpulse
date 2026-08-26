@@ -3,13 +3,15 @@
 连接串从 app.config 统一读取：SQLite 时自动转换为同步驱动；
 未来迁移 PostgreSQL 只需修改 DATABASE_URL（AD §5.3）。
 """
+
 from __future__ import annotations
 
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import create_engine, pool
 
+import app.db.models  # noqa: F401  模型注册到 metadata（用于 autogenerate）
+from alembic import context
 from app.config import get_settings
 from app.db.base import Base
 
@@ -17,12 +19,6 @@ config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
-
-# 阶段5 后 models 存在时注册到 metadata（用于 autogenerate）
-try:
-    import app.db.models  # noqa: F401
-except ImportError:
-    pass
 
 target_metadata = Base.metadata
 

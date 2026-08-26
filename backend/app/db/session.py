@@ -61,14 +61,9 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_db() -> None:
-    """启动时建表（MVP 用 create_all；模型加入后自动生效）。
+    """启动时建表（MVP 用 create_all；正式迁移由 Alembic 管理）。"""
+    import app.db.models  # noqa: F401  确保模型注册到 Base.metadata
 
-    阶段5 前 models 尚不存在，此处容错跳过，避免阻断启动。
-    """
-    try:
-        import app.db.models  # type: ignore[import-not-found]  # noqa: F401  阶段5 后存在
-    except ImportError:
-        logger.info("app.db.models 尚不存在（阶段5 加入），跳过模型注册")
     async with get_engine().begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     logger.info("数据库初始化完成")
