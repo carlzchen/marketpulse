@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast, showSuccessToast } from 'vant'
 import { useAuthStore } from '../stores/useAuthStore'
+import { getWsClient } from '../websocket/client'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -20,6 +21,7 @@ async function onLogin() {
   try {
     await auth.login(username.value, password.value)
     showSuccessToast('登录成功')
+    getWsClient().connect() // 登录后开启实时推送
     router.replace(route.query.redirect || '/')
   } catch {
     showToast('用户名或密码错误')

@@ -22,7 +22,9 @@ class WSNotifier:
         self._manager = manager if manager is not None else connection_manager
 
     async def send(self, user_id: str, message: NotificationMessage) -> bool:
-        sent = await self._manager.send_to_user(user_id, dict(message))
+        payload = dict(message)
+        payload["type"] = "alert_result"  # 客户端据此与 quote_update 区分
+        sent = await self._manager.send_to_user(user_id, payload)
         if sent == 0:
             logger.info("WS 通知未送达（用户离线）: user=%s title=%s", user_id, message["title"])
         return sent > 0

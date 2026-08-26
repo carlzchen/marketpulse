@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { RecycleScroller } from 'vue-virtual-scroller'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useQuotesStore } from '../stores/useQuotesStore'
+import ConnectionStatus from '../components/ConnectionStatus.vue'
 
 const quotes = useQuotesStore()
 const router = useRouter()
@@ -44,7 +45,8 @@ async function onRefresh() {
   <div class="page market-page">
     <van-nav-bar title="A股行情" :border="false">
       <template #right>
-        <span v-if="quotes.updatedAt" class="refresh-time">刷新于 {{ quotes.updatedAt.slice(11, 19) }}</span>
+        <ConnectionStatus />
+        <span v-if="quotes.updatedAt" class="refresh-time">{{ quotes.updatedAt.slice(11, 19) }}</span>
         <van-icon name="replay" size="24" @click="quotes.load()" />
       </template>
     </van-nav-bar>
