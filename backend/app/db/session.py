@@ -66,7 +66,7 @@ async def init_db() -> None:
     阶段5 前 models 尚不存在，此处容错跳过，避免阻断启动。
     """
     try:
-        import app.db.models  # noqa: F401  确保模型注册到 Base.metadata
+        import app.db.models  # type: ignore[import-not-found]  # noqa: F401  阶段5 后存在
     except ImportError:
         logger.info("app.db.models 尚不存在（阶段5 加入），跳过模型注册")
     async with get_engine().begin() as conn:
