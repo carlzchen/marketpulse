@@ -10,6 +10,7 @@ from app.core.contracts.provider import KlineBar, Quote
 from app.core.contracts.repository import DailyBarRepository
 from app.db.models import DailyBar
 from app.indicators.registry import get_indicator
+from app.indicators.rsi import _rsi_from_avg
 
 
 def _bar_from_quote(quote: Quote) -> KlineBar:
@@ -46,18 +47,7 @@ class IndicatorService:
         rows = await self._daily_bars.get_latest_bars(code, days=self._period + 1)
         if not rows:
             return None
-        bars: list[KlineBar] = [
-            {
-                "code": row.code,
-                "date": row.time.strftime("%Y-%m-%d"),
-                "open": row.open,
-                "high": row.high,
-                "low": row.low,
-                "close": row.close,
-                "volume": row.volume,
-            }
-            for row in rows
-        ]
+        bars = [self._to_bar(row) for row in rows]
         if price is not None:
             last = bars[-1]
             bars = [
@@ -74,6 +64,52 @@ class IndicatorService:
             ]
         result = self._indicator.calculate(bars)
         return result["value"]
+
+    async def get_rsi_history(self, code: str, days: int = 30) -> list[dict[str, Any]]:
+        """最近 N 个交易日的 RSI + 收盘价序列（详情页趋势图），Wilder 递推 O(n)。"""
+        rows = await self._daily_bars.get_latest_bars(code, days=self._period + days)
+        if len(rows) < self._period + 1:
+            return []
+        bars = [self._to_bar(row) for row in reversed(rows)]  # 时间升序
+        closes = [bar["close"] for bar in bars]
+        gains: list[float] = []
+        losses: list[float] = []
+        for i in range(1, len(closes)):
+            diff = closes[i] - closes[i - 1]
+            gains.append(max(diff, 0.0))
+            losses.append(max(-diff, 0.0))
+        avg_gain = sum(gains[: self._period]) / self._period
+        avg_loss = sum(losses[: self._period]) / self._period
+        points: list[dict[str, Any]] = [
+            {
+                "date": bars[self._period]["date"],
+                "close": closes[self._period],
+                "rsi": _rsi_from_avg(avg_gain, avg_loss),
+            }
+        ]
+        for i in range(self._period, len(gains)):
+            avg_gain = (avg_gain * (self._period - 1) + gains[i]) / self._period
+            avg_loss = (avg_loss * (self._period - 1) + losses[i]) / self._period
+            points.append(
+                {
+                    "date": bars[i + 1]["date"],
+                    "close": closes[i + 1],
+                    "rsi": _rsi_from_avg(avg_gain, avg_loss),
+                }
+            )
+        return points[-days:]
+
+    @staticmethod
+    def _to_bar(row: DailyBar) -> KlineBar:
+        return {
+            "code": row.code,
+            "date": row.time.strftime("%Y-%m-%d"),
+            "open": row.open,
+            "high": row.high,
+            "low": row.low,
+            "close": row.close,
+            "volume": row.volume,
+        }
 
     async def batch_update_rsi(self, quotes: list[Quote]) -> None:
         """批量盘中 RSI：一次查询全部种子，逐只 O(1) 增量（5000 只 < 50ms 量级）。"""

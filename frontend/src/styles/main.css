@@ -1,0 +1,62 @@
+/* ============ 适老化主题（PRD §4 强制规范） ============ */
+:root {
+  --font-size-base: 18pt;      /* 正文 ≥ 18pt */
+  --font-size-core: 24pt;      /* 核心数据 ≥ 24pt */
+  --touch-min: 48px;           /* 可点按区域 ≥ 48px */
+  --row-height: 56px;          /* 列表行高 ≥ 56px */
+
+  --up: #e03131;               /* 红涨 */
+  --down: #2f9e44;             /* 绿跌 */
+  --bg: #f2f3f5;
+  --card: #ffffff;
+  --text: #1c1c1e;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+
+  /* Vant 主题变量（大字号/大按钮） */
+  --van-primary-color: #1a73e8;
+  --van-button-large-height: 56px;
+  --van-button-large-font-size: var(--font-size-base);
+  --van-cell-font-size: var(--font-size-base);
+  --van-field-input-font-size: var(--font-size-base);
+  --van-tabbar-item-text-color: #646566;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-size: var(--font-size-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 涨跌配色 + 符号（色弱友好，PRD §4.3） */
+.up { color: var(--up) !important; }
+.down { color: var(--down) !important; }
+
+.card {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.page {
+  padding: 12px;
+  padding-bottom: 140px; /* 底部留出 TabBar 空间 */
+}
+
+.page-title {
+  font-size: 20pt;
+  font-weight: 700;
+  margin: 8px 4px 12px;
+}
+
+.van-button { min-height: var(--touch-min); }
+.van-tabbar-item { min-height: 56px; font-size: 16pt; }

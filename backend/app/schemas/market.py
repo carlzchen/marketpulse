@@ -43,3 +43,11 @@ class RefreshOut(BaseModel):
 
     updated_at: str | None = None
     size: int
+
+
+class RsiPoint(BaseModel):
+    """单日 RSI 序列点。"""
+
+    date: str
+    close: float
+    rsi: float
