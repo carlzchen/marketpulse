@@ -18,5 +18,5 @@ class Pipeline(Protocol):
     async def publish(self, items: list[Quote]) -> None:
         """发布一批行情。"""
 
-    async def consume(self) -> AsyncIterator[list[Quote]]:
-        """持续消费行情批次。"""
+    def consume(self) -> AsyncIterator[list[Quote]]:
+        """持续消费行情批次（异步生成器）。"""

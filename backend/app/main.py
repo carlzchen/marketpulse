@@ -1,7 +1,4 @@
-"""应用入口：FastAPI 实例与生命周期管理。
-
-阶段0 提供最小可运行骨架；路由/WS/后台任务在后续阶段接入。
-"""
+"""应用入口：FastAPI 实例、生命周期与 WS 端点（组合根）。"""
 
 import logging
 from collections.abc import AsyncIterator
@@ -9,8 +6,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.config import get_settings
+from app.bootstrap import bootstrap_defaults
+from app.container import build_app_context
 from app.db.session import init_db
+from app.tasks.jobs import daily_kline_update_job
+from app.tasks.manager import get_task_manager, shutdown_scheduler, start_scheduler
 from app.ws import websocket_endpoint
 
 logging.basicConfig(
@@ -22,11 +22,23 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    settings = get_settings()
-    logger.info("应用启动 (data_provider=%s) ...", settings.data_provider)
+    """启动：建表 → 装配 → 调度恢复 → 默认数据 → 行情任务；退出：优雅停止。"""
     await init_db()
+    context = build_app_context()
+    start_scheduler()
+    await context.alerts.register_all()  # 恢复持久化的定时任务
+    await bootstrap_defaults(context)  # 管理员用户 + 预置 9:35 早盘放量异动
+
+    # 盘后 15:30 日线 + RSI 种子更新
+    get_task_manager().schedule("daily_kline_update", "30 15 * * 1-5", daily_kline_update_job)
+
+    await context.updater.start()
+    logger.info("应用启动完成（行情更新已开启）")
     yield
-    logger.info("应用退出 ...")
+    await context.updater.stop()
+    await context.session.close()
+    shutdown_scheduler()
+    logger.info("应用退出完成")
 
 
 app = FastAPI(
@@ -36,7 +48,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# WebSocket 连接端点（阶段7；行情/提醒推送走此通道）
+# WebSocket 连接端点（行情/提醒推送走此通道）
 app.add_api_websocket_route("/ws/{user_id}", websocket_endpoint)
 
 

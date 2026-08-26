@@ -15,7 +15,7 @@ from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore  # type: ignore[
 from apscheduler.schedulers.asyncio import AsyncIOScheduler  # type: ignore[import-untyped]
 from apscheduler.triggers.cron import CronTrigger  # type: ignore[import-untyped]
 
-from app.core.contracts.scheduler import JobCallback
+from app.core.contracts.scheduler import JobFunc
 from app.db.session import get_sync_database_url
 
 logger = logging.getLogger(__name__)
@@ -52,7 +52,8 @@ class APSchedulerTaskManager:
             else SQLAlchemyJobStore(url=jobstore_url or get_sync_database_url())
         )
         self._scheduler = AsyncIOScheduler(jobstores={"default": store}, timezone=TZ)
-        self._callbacks: dict[str, JobCallback] = {}
+        # 内存登记 task_id → (func, args)，供 run_now 复用（不依赖作业序列化）
+        self._jobs: dict[str, tuple[JobFunc, tuple[Any, ...]]] = {}
 
     # ── 生命周期 ─────────────────────────────────────────
     @property
@@ -70,10 +71,17 @@ class APSchedulerTaskManager:
             logger.info("任务调度器已停止")
 
     # ── TaskManager 契约 ─────────────────────────────────
-    def schedule(self, task_id: str, cron_expr: str, callback: JobCallback) -> None:
-        self._callbacks[task_id] = callback
+    def schedule(
+        self,
+        task_id: str,
+        cron_expr: str,
+        func: JobFunc,
+        args: tuple[Any, ...] = (),
+    ) -> None:
+        self._jobs[task_id] = (func, args)
         self._scheduler.add_job(
-            callback,
+            func,
+            args=args,
             trigger=_build_trigger(cron_expr),
             id=task_id,
             replace_existing=True,
@@ -82,18 +90,20 @@ class APSchedulerTaskManager:
         )
 
     def unschedule(self, task_id: str) -> None:
-        self._callbacks.pop(task_id, None)
+        self._jobs.pop(task_id, None)
         try:
             self._scheduler.remove_job(task_id)
         except JobLookupError:
             logger.debug("任务 %s 不存在，忽略移除", task_id)
 
     def run_now(self, task_id: str) -> None:
-        callback = self._callbacks.get(task_id)
-        if callback is None:
+        job = self._jobs.get(task_id)
+        if job is None:
             raise KeyError(f"任务未注册: {task_id}")
+        func, args = job
         self._scheduler.add_job(
-            callback,
+            func,
+            args=args,
             trigger="date",
             id=f"run_now_{task_id}",
             replace_existing=True,

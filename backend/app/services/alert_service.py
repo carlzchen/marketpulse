@@ -18,9 +18,10 @@ from app.core.contracts.repository import (
     AlertResultRepository,
     FilterRepository,
 )
-from app.core.contracts.scheduler import JobCallback, TaskManager
+from app.core.contracts.scheduler import TaskManager
 from app.db.models import Alert, AlertResult, Filter
 from app.filters.presets import find_preset
+from app.tasks.jobs import scheduled_alert_job
 
 logger = logging.getLogger(__name__)
 
@@ -157,17 +158,13 @@ class AlertService:
         self._scheduler.unschedule(job_id)
         if not alert.enabled:
             return
+        # 模块级任务函数 + args：保证作业可被 JobStore 持久化序列化
         self._scheduler.schedule(
             job_id,
             self._to_cron(alert.time, alert.weekdays),
-            self._make_callback(alert.id),
+            scheduled_alert_job,
+            (alert.id,),
         )
-
-    def _make_callback(self, alert_id: int) -> JobCallback:
-        async def _callback() -> None:
-            await self.run_alert(alert_id)
-
-        return _callback
 
     async def _resolve_groups(self, alert: Alert) -> list[RuleGroup]:
         ref = alert.filter_ref
