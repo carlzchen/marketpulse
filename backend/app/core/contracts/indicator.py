@@ -13,10 +13,13 @@ from app.core.contracts.provider import KlineBar
 
 
 class IndicatorResult(TypedDict, total=False):
-    """指标计算结果：value 为对外展示值，seed 为增量计算所需状态。"""
+    """指标计算结果：value 为对外展示值，seed 为增量计算所需状态。
 
-    value: float
-    seed: dict[str, Any]
+    数据不足（如 K 线数 < period+1）时 value/seed 为 None。
+    """
+
+    value: float | None
+    seed: dict[str, Any] | None
 
 
 @runtime_checkable
