@@ -27,6 +27,7 @@ class NotifyConfig(BaseModel):
 
     app: bool = True
     email: bool = False
+    sms: bool = False
 
 
 class YamlSettingsSource(PydanticBaseSettingsSource):

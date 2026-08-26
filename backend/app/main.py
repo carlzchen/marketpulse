@@ -11,6 +11,7 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from app.db.session import init_db
+from app.ws import websocket_endpoint
 
 logging.basicConfig(
     level=logging.INFO,
@@ -34,6 +35,9 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+# WebSocket 连接端点（阶段7；行情/提醒推送走此通道）
+app.add_api_websocket_route("/ws/{user_id}", websocket_endpoint)
 
 
 @app.get("/")

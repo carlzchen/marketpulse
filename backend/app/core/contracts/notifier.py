@@ -19,10 +19,10 @@ class NotificationMessage(TypedDict):
 
 @runtime_checkable
 class Notifier(Protocol):
-    """通知器契约。"""
+    """通知器契约（异步）。"""
 
-    def send(self, user_id: str, message: NotificationMessage) -> bool:
+    async def send(self, user_id: str, message: NotificationMessage) -> bool:
         """发送通知，返回是否成功。"""
 
-    def health_check(self) -> bool:
+    async def health_check(self) -> bool:
         """通知通道连通性检查。"""
