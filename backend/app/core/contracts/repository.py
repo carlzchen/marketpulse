@@ -55,6 +55,9 @@ class DailyBarRepository(Protocol[T]):
     async def get_latest_bars(self, code: str, days: int) -> list[T]:
         """查询某股票最近 N 个交易日 K 线（含 RSI 种子）。"""
 
+    async def get_latest_seeds(self) -> list[T]:
+        """查询所有股票最近一条（含 RSI 种子），用于批量盘中 RSI 计算。"""
+
     async def save_many(self, entities: list[T]) -> None:
         """批量写入（盘后日线更新场景）。"""
 
