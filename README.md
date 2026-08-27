@@ -13,7 +13,7 @@
 | 后端 | Python 3.11+ / FastAPI（异步） |
 | 存储 | SQLAlchemy 2.0 异步 + SQLite(WAL) → 未来 PostgreSQL |
 | 迁移 | Alembic |
-| 数据源 | AKShare / Ashare（可插拔，未来 Wind/TickDB） |
+| 数据源 | AKShare / Ashare / 腾讯（可插拔，未来 Wind/TickDB） |
 | 调度 | APScheduler（抽象为 TaskManager，未来 Celery/Airflow） |
 | 部署 | Nginx + uvicorn + Supervisor/systemd（未来 Docker Compose） |
 

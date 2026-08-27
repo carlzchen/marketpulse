@@ -18,6 +18,7 @@ from app.providers.ashare_provider import AshareProvider
 from app.providers.cache import BACKOFF_DELAYS, ProviderCache
 from app.providers.errors import ProviderError
 from app.providers.factory import get_provider
+from app.providers.tencent_provider import TencentProvider
 from app.providers.utils import normalize_a_share_symbol, to_float
 
 
@@ -210,6 +211,67 @@ def test_ashare_kline_raises_install_error() -> None:
 def test_factory_returns_akshare_by_default() -> None:
     provider = get_provider()
     assert isinstance(provider, AKShareProvider)
+
+
+def test_tencent_spot_mapping() -> None:
+    """腾讯单行行情 → 统一 Quote（含换手率/量比，父亲核心字段）。"""
+    line = (
+        'v_sh600519="1~贵州茅台~600519~1292.30~1302.80~1304.00~24767~10210~14553'
+        "~1292.30~70~1292.29~2~1292.27~1~1292.24~3~1292.01~2~1292.36~2~1292.37~8"
+        "~1292.38~4~1292.50~16~1292.59~4~~20260827161455~-10.50~-0.81~1305.00~1288.00"
+        "~1292.30/24767/3203715661~24767~320372~0.20~19.84~~1305.00~1288.00~1.30"
+        '~16154.80~16154.80~6.43~1433.08~1172.52~0.83~44~1293.52~18.14~19.62";'
+    )
+    q = TencentProvider._parse_line(line, "2026-08-27T10:00:00+08:00")  # noqa: SLF001
+    assert q is not None
+    assert q["code"] == "600519"
+    assert q["name"] == "贵州茅台"
+    assert q["price"] == 1292.30
+    assert q["change_pct"] == -0.81
+    assert q["change_amt"] == -10.50
+    assert q["turnover"] == 0.20  # 换手率
+    assert q["vol_ratio"] == 0.83  # 量比
+    assert q["volume"] == 24767
+    assert q["amount"] == 3203715661.0  # 精确成交额（元）
+    assert q["amplitude"] == 1.30
+    assert q["open"] == 1304.00
+    assert q["high"] == 1305.00
+    assert q["low"] == 1288.00
+    assert q["prev_close"] == 1302.80
+
+
+def test_tencent_symbol_mapping() -> None:
+    assert TencentProvider._to_symbol("600519") == "sh600519"  # noqa: SLF001
+    assert TencentProvider._to_symbol("688981") == "sh688981"  # noqa: SLF001
+    assert TencentProvider._to_symbol("000001") == "sz000001"  # noqa: SLF001
+    assert TencentProvider._to_symbol("300750") == "sz300750"  # noqa: SLF001
+    assert TencentProvider._to_symbol("920000") == "bj920000"  # noqa: SLF001
+
+
+def test_tencent_bar_mapping() -> None:
+    bar = TencentProvider._map_bar(
+        "600519", ["2026-08-26", "1400", "1420", "1430", "1390", "100000"]
+    )  # noqa: SLF001
+    assert bar["date"] == "2026-08-26"
+    assert bar["open"] == 1400.0
+    assert bar["close"] == 1420.0
+    assert bar["high"] == 1430.0
+    assert bar["low"] == 1390.0
+    assert bar["volume"] == 100000
+
+
+def test_factory_returns_tencent_via_config(monkeypatch) -> None:
+    """仅改配置 DATA_PROVIDER=tencent，工厂返回腾讯实现。"""
+    get_provider.cache_clear()
+    monkeypatch.setenv("DATA_PROVIDER", "tencent")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        assert isinstance(get_provider(), TencentProvider)
+    finally:
+        get_settings.cache_clear()
+        get_provider.cache_clear()
 
 
 def test_factory_switches_via_config(monkeypatch) -> None:

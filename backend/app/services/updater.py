@@ -81,8 +81,11 @@ class MarketUpdater:
 
     # ── 生产：拉取并发布 ──────────────────────────────────
     async def _produce(self) -> None:
+        first = True
         while not self._stop.is_set():
-            if self._trading_check():
+            # 首次无条件拉取一次（盘前/盘后也展示收盘快照）；之后仅在交易时段轮询
+            if first or self._trading_check():
+                first = False
                 try:
                     quotes = await asyncio.to_thread(self._provider.fetch_realtime_quotes)
                     if quotes:

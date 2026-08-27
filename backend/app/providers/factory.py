@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.core.contracts.provider import DataProvider
 from app.providers.akshare_provider import AKShareProvider
 from app.providers.ashare_provider import AshareProvider
+from app.providers.tencent_provider import TencentProvider
 
 
 @lru_cache
@@ -22,4 +23,6 @@ def get_provider() -> DataProvider:
         return AKShareProvider()
     if name == "ashare":
         return AshareProvider()
-    raise ValueError(f"未知数据源: {name}（支持: akshare, ashare）")
+    if name == "tencent":
+        return TencentProvider()
+    raise ValueError(f"未知数据源: {name}（支持: akshare, ashare, tencent）")

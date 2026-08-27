@@ -179,8 +179,8 @@ async def test_updater_tolerates_provider_failure(session: AsyncSession) -> None
 
 
 @pytest.mark.asyncio
-async def test_updater_skips_outside_trading_hours(session: AsyncSession) -> None:
-    """非交易时段（trading_check=False）不拉取数据。"""
+async def test_updater_fetches_once_outside_trading_hours(session: AsyncSession) -> None:
+    """非交易时段：仅首次拉取一次（盘后/盘前展示收盘快照），之后不再轮询。"""
     cache = MarketCache()
     updater = MarketUpdater(
         provider=OkProvider(),
@@ -196,4 +196,4 @@ async def test_updater_skips_outside_trading_hours(session: AsyncSession) -> Non
         await asyncio.sleep(0.2)
     finally:
         await updater.stop()
-    assert cache.size() == 0
+    assert cache.size() == 2  # 首次快照已加载（两只测试股票）

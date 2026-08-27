@@ -8,6 +8,8 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 # 环境变量优先级高于 .env，使整个测试会话使用 test_app.db
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./test_app.db")
+# 测试强制使用 akshare（避免本地 .env 的 DATA_PROVIDER=tencent 污染测试工厂断言）
+os.environ["DATA_PROVIDER"] = "akshare"
 
 # 清理上次运行残留的测试库，保证用例从干净状态开始
 for suffix in ("", "-wal", "-shm"):

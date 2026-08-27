@@ -1,7 +1,7 @@
 # 非敏感配置（入库）。敏感信息一律放 .env。
 # 优先级：环境变量 > .env > config.yaml > 默认值
 
-# 数据源：akshare | ashare（未来：wind / tickdb）
+# 数据源：akshare | ashare | tencent（未来：wind / tickdb）
 data_provider: akshare
 
 # 交易时段行情轮询间隔（秒）
