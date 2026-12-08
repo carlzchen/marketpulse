@@ -1,6 +1,6 @@
 # A股实时行情监控系统
 
-面向适老化场景的 A 股全市场实时行情监控与筛选工具：先服务父亲个人使用，远期可演进为 SaaS / 量化工具。
+面向个人投资者的 A 股全市场实时行情监控与筛选工具：移动端优先、大字号高对比度设计，架构按可演进为 SaaS / 量化工具预留扩展点。
 
 - 需求文档：[docs/PRD.md](docs/PRD.md)
 - 架构文档：[docs/AD.md](docs/AD.md)
@@ -9,7 +9,7 @@
 
 | 层 | 选型 |
 |----|------|
-| 前端 | Vue 3 + Vant 4 + Pinia + Vite（适老化设计） |
+| 前端 | Vue 3 + Vant 4 + Pinia + Vite（大字号、高对比度设计） |
 | 后端 | Python 3.11+ / FastAPI（异步） |
 | 存储 | SQLAlchemy 2.0 异步 + SQLite(WAL) → 未来 PostgreSQL |
 | 迁移 | Alembic |
@@ -118,7 +118,7 @@ cd /opt/stock && bash deploy/deploy.sh
 | AC-1 | 首屏 <3s；全市场列表；交易时段 3~5s 自动刷新延迟 <2s | `services/updater.py` + `/api/v1/quotes` + 前端 WS 增量合并 |
 | AC-2 | 6 个预设一键可用；自定义 ≥3 条件 + AND/OR 组合并持久化 | `filters/presets.py`（7 个）+ `filters/engine.py` + `/api/v1/filters/custom` |
 | AC-3 | 定时任务到点执行 + 应用内提醒；暂停/恢复/历史正常 | `services/alert_service.py` + APScheduler + WS `alert_result` |
-| AC-4 | 三档字号全局生效并记忆；适老化规范 | `/api/v1/settings` + 前端 styles |
+| AC-4 | 三档字号全局生效并记忆；无障碍交互规范 | `/api/v1/settings` + 前端 styles |
 | AC-5 | 仅改配置（`DATA_PROVIDER=ashare`）切换数据源，业务零改动 | `providers/factory.py`（`test_integration.py::test_ac5_switch_provider_by_config`） |
 | AC-6 | 新增指标只需新增类并注册 | `indicators/registry.py` |
 | AC-7 | 预设与自定义同一执行逻辑 | `filters/engine.py::filter_batch` |
